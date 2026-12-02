@@ -46,13 +46,16 @@ async def main():
                 if e.response.status_code == 404:
                     TqdmWrapper.print(f"Not found: {name} {url}")
                     return None
+                raise
 
         semaphore = asyncio.Semaphore(2)
 
         async def process_pages(page: HttpUrl):
             assert page.path is not None
             async with semaphore:
-                html = await client.request("GET", page)
+                html = await request(page, page.path)
+                if html is None:
+                    return
             soup = BeautifulSoup(html.text, "html.parser")
             next_data = soup.find_all("script", {"type": "application/json", "id": "__NEXT_DATA__"})
 
